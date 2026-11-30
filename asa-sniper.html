@@ -1705,51 +1705,6 @@ function valideSaisie(){
   toast('Séance enregistrée — ' + b.pct + '% terrain, ' + b.lfPct + '% aux lancers francs.');
 }
 
-/* ─────────────────────────────── codes joueurs (impression) */
-function ecran_codes(){
-  let s = '<div class="vue-titre titre">Badges</div>'
-    + '<div class="vue-sous">Un badge par joueur : son QR imprimé, et son code à 4 chiffres '
-    + 'pour installer le QR sur son téléphone. À remettre en main propre, pas dans un groupe.</div>';
-
-  s += '<div style="margin-bottom:14px"><button class="bouton" onclick="ouvreImpression()">'
-     + 'Préparer la feuille à imprimer</button></div>';
-
-  D.equipes.forEach(e => {
-    s += '<div class="section-titre">' + h(e.nom) + '</div>';
-    s += '<div class="tab-enrob"><table class="tab">'
-       + '<tr><th class="num">N°</th><th>Joueur</th><th>Poste</th><th>Parcours</th><th class="num">Code</th></tr>';
-    joueursDe(e.id).forEach(j => {
-      s += '<tr><td class="num">' + h(pastille(j)) + '</td>'
-         + '<td class="tab-nom">' + h(j.nom) + '</td>'
-         + '<td>' + h(j.poste) + '</td>'
-         + '<td>' + h(D.parcours[parcoursDe(j)].nom) + '</td>'
-         + '<td class="num" style="letter-spacing:2px">' + h(j.code) + '</td></tr>';
-    });
-    s += '</table></div>';
-  });
-  return s;
-}
-
-function ouvreImpression(){
-  let s = '';
-  D.equipes.forEach(e => {
-    s += '<div class="a4"><h1>Badges de pointage</h1>'
-       + '<div class="a4-sous">' + h(D.club.nom) + ' · ' + h(e.nom)
-       + ' · saison ' + h(D.saison) + ' · édité le ' + h(D.aujourdhuiFr) + '</div>'
-       + '<div class="codes">';
-    joueursDe(e.id).forEach(j => {
-      s += '<div class="code-c">'
-         + '<div class="cc-qr">' + QR.svg(texteBadge(j), {marge: 2, encre: '#16150F'}) + '</div>'
-         + '<div class="cc-num">' + h(diese(j) || pastille(j)) + '</div>'
-         + '<div class="cc-nom">' + h(j.nom) + '</div>'
-         + '<div class="cc-code">' + h(j.code) + '</div>'
-         + '<div class="cc-pied">Badge et code personnels — ne pas partager</div></div>';
-    });
-    s += '</div></div>';
-  });
-  $('#imp-corps').innerHTML = s;
-  $('#impression').classList.add('on');
-}
 function fermeImpression(){ $('#impression').classList.remove('on'); }
 
 

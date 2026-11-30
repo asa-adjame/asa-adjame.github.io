@@ -10,12 +10,12 @@
    Ce fichier corrige ça, et c'est son seul rôle : garder une copie de la
    page pour pouvoir la servir sans réseau.
 
-   f381f3019039 est remplacé à la construction par l'empreinte du fichier
+   3ee22d9250c1 est remplacé à la construction par l'empreinte du fichier
    produit. Un nouveau dépôt change l'empreinte, donc le nom du cache, donc
    l'ancienne copie est effacée : une mise à jour ne reste jamais coincée.
    ══════════════════════════════════════════════════════════════════════════ */
 
-const CACHE = 'asa-sniper-f381f3019039';
+const CACHE = 'asa-sniper-3ee22d9250c1';
 const PAGES = ['./', './index.html', './asa-sniper.html'];
 
 /* ── CE WORKER TIENT LA RACINE, DONC IL VOIT TOUT ───────────────────────────
