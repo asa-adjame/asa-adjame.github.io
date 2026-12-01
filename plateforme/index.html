@@ -15461,12 +15461,34 @@ function repriseResultatsASA(){
        saisis le même jour (affiche de la journée), sinon aucune : le DT la
        donne en ouvrant « Sans numéro de journée ». */
     const jSoeur = (RL.liste.find(m => m.date === iso && m.journee && !m.repris) || {}).journee || null;
-    RL.liste.push({id: 'fm-' + r.id, journee: (ligneCal && journeeDuTour(ligneCal.tour)) || jSoeur, date: iso,
+    /* 01/12/2026 : la journée lue sur le box score (« J4 aller »), sinon celle
+       que la date donne — sans quoi le match restait « sans journée » et la
+       journée en cours ne bougeait pas pour personne. */
+    const jFeuille = journeeDuTour(r.journee);
+    RL.liste.push({id: 'fm-' + r.id, journee: (ligneCal && journeeDuTour(ligneCal.tour)) || jFeuille || jSoeur || journeeParDate(iso), date: iso,
       dom: dom ? nous : adv, ext: dom ? adv : nous, sd: dom ? p : c, se: dom ? c : p,
       forfait: '', heure: '', salle: '', repris: 'feuille'});
   });
 }
 const journeeDuTour = t => { const m = /J\s*(\d+)/i.exec(String(t || '')); return m ? +m[1] : null; };
+/* La journée d'après la date, à partir des journées déjà connues (matchs saisis
+   ou classement de référence) : à 3 jours près d'une journée connue, c'est
+   elle ; une semaine environ (5 à 10 jours) après la dernière, c'est la
+   suivante. Sinon on ne devine pas. */
+function journeeParDate(iso){
+  const ecart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+  const connues = [];
+  (RL.liste || []).forEach(m => { if (m.journee && m.date && !m.repris) connues.push([m.journee, m.date]); });
+  (RL.liste || []).forEach(m => { if (m.journee && m.date && m.repris === 'classeur') connues.push([m.journee, m.date]); });
+  const R = typeof refLigue === 'function' ? refLigue() : null;
+  if (R && R.journee && R.date) connues.push([R.journee, R.date]);
+  if (!connues.length || !iso) return null;
+  const proche = connues.filter(([, d]) => ecart(d, iso) <= 3).sort((a, b) => ecart(a[1], iso) - ecart(b[1], iso))[0];
+  if (proche) return proche[0];
+  const der = connues.slice().sort((a, b) => b[0] - a[0] || b[1].localeCompare(a[1]))[0];
+  const e = (Date.parse(iso) - Date.parse(der[1])) / 86400000;
+  return e >= 5 && e <= 10 ? der[0] + 1 : null;
+}
 const joue = m => !!m.forfait || (m.sd != null && m.se != null && !isNaN(m.sd) && !isNaN(m.se) && m.sd !== m.se);
 
 /* ───────────────────────── le classement officiel de référence (24/11/2026)
