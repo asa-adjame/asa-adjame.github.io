@@ -2109,7 +2109,8 @@ const PLAN = {
      depuis leur accueil, par le bloc « Appel du jour ». Un harnais compte les
      onglets, et c'est lui qui a tranché quand j'ai voulu en ajouter un
      septième. */
-  dt: [['maison','Accueil',vueAccueil],['gens','Joueurs',vueJoueurs],['grille','Classeur',vueClasseur],
+  /* 01/12/2026 : le DT fait aussi l'appel (demande de Fathy, départ de l'assistant). */
+  dt: [['maison','Accueil',vueAccueil],['qr','Appel',vueAppel],['gens','Joueurs',vueJoueurs],['grille','Classeur',vueClasseur],
        ['coeur','Médical',vueMedical],['doc','Rapports',vueRapports],['message','Chat',vueChat]],
   hc: [['maison','Accueil',vueAccueil],['bord','Équipe',vueEquipe],['gens','Joueurs',vueJoueurs],
        ['grille','Classeur',vueClasseur],['cerveau','Quiz',vueQuizCoach],['message','Chat',vueChat]],
@@ -2742,7 +2743,7 @@ function blocAccueilRole(){
       <div class="carte-tete"><div class="carte-titre">Rapport au président</div>
         <span class="etiq pousse" style="color:var(--or)">${esc(DB.rapport.periode)}</span></div>
       <p class="msg-txt">${esc(DB.rapport.synthese.slice(0, 150))}…</p>
-      <button class="bouton fant plein" style="margin-top:11px" onclick="E.rapVue='president';vaVers(4)">Ouvrir le rapport</button>
+      <button class="bouton fant plein" style="margin-top:11px" onclick="E.rapVue='president';vaVers(indexOnglet('Rapports'))">Ouvrir le rapport</button>
     </div>
     ${carteEcheances()}
     ${carteFatigueStaff()}
@@ -12291,8 +12292,8 @@ function vueJourCal(jour){
         <div class="carte-tete"><div class="carte-titre" style="font-size:15px">${esc(s.libelle)}</div>
           <span class="etiq pousse" style="color:var(--or)">en cours</span></div>
         <p class="carte-note">${esc(nomEq(s.equipe))} · ${presentsDe(s)}/${l.length} présents · ${retardsDe(s)} en retard</p>
-        <button class="bouton fant plein" style="margin-top:10px" onclick="${E.role === 'as'
-          ? `vaVers(PLAN.as.findIndex(o => o[1] === 'Appel'))` : `ouvreSous('presences')`}">Suivre l'appel</button>
+        <button class="bouton fant plein" style="margin-top:10px" onclick="${(PLAN[E.role] || []).some(o => o[1] === 'Appel')
+          ? `vaVers(PLAN[E.role].findIndex(o => o[1] === 'Appel'))` : `ouvreSous('presences')`}">Suivre l'appel</button>
       </div>`;
     }
     if (!s.appel) return `<div class="carte"><div class="carte-titre" style="font-size:15px">${esc(s.libelle)}</div>
