@@ -4833,7 +4833,10 @@ const ROLES_CONTACT_JOUEUR = ['dt', 'dv', 'hc', 'ca', 'cd', 'pp', 'dg', 'md'];  
    privées avec chaque joueur, dans les deux sens — pas d'annonce à tous. */
 const ROLES_PRIVE_JOUEUR = ['as'];
 const PEUT_ECRIRE_JOUEURS = r => ROLES_CONTACT_JOUEUR.includes(r) || ROLES_PRIVE_JOUEUR.includes(r);
-const PEUT_ANNONCER = r => ROLES_CONTACT_JOUEUR.includes(r);
+/* 03/12/2026 — Fathy : « mets ça en place pour lui » : Oumar (as) envoie aussi des
+   annonces à tous les joueurs ou à une équipe. La base le permettait déjà (p_msg_ecrire). */
+const ROLES_ANNONCE_EN_PLUS = ['as'];
+const PEUT_ANNONCER = r => ROLES_CONTACT_JOUEUR.includes(r) || ROLES_ANNONCE_EN_PLUS.includes(r);
 const ORDRE_CONTACTS_JOUEUR = ROLES_CONTACT_JOUEUR.concat(ROLES_PRIVE_JOUEUR);
 const ANNONCES = 'annonces';                      // côté joueur : les messages de groupe
 const estConvPrivee = c => String(c || '').startsWith('P:');   // côté joueur : « P:<membre du staff> »
