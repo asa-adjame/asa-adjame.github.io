@@ -16492,7 +16492,7 @@ function classementLigue(){
     if (g.length > 1) tous.filter(m => noms.includes(m.dom) && noms.includes(m.ext) && m.dom !== m.ext)
       .forEach(m => { vd[issueLigue(m).g]++; });
     g.sort((a, b) => vd[b.equipe] - vd[a.equipe] || (b.pp - b.pc) - (a.pp - a.pc) || b.pp - a.pp || a.equipe.localeCompare(b.equipe));
-    g.forEach(l => { l.depart = g.length > 1 && vd[l.equipe] ? 'confrontation directe gagnée' : ''; });
+    g.forEach(l => { l.depart = ''; });
     ordre.push(...g);
   });
   return ordre;
