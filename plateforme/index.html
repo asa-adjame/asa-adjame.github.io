@@ -6123,6 +6123,9 @@ function enregistreGouts(){
    ══════════════════════════════════════════════════════════════════════════ */
 
 const PEUT_CLASSEUR = r => ['dt','dv','hc','ca','cd'].includes(r);
+/* 13/12/2026 — Fathy : « en tant que développeur je n'ai pas accès aux classeurs ? ». Le développeur
+   a tout ce qu'a le DT : un classeur ouvert au DT l'est aussi au développeur. */
+const classeurOuvert = (c, r) => { const ac = (c && c.acces) || []; return ac.includes(r) || (r === 'dv' && ac.includes('dt')); };
 const logoSrc = () => ((document.querySelector('.ent-logo img') || {}).src) || '';
 
 /* ═══════════════════════════════════ ÉCRAN CLASSEUR ═══════════════════════════════════ */
@@ -6131,7 +6134,7 @@ function vueClasseur(){
   if (E.sous === 'match')      return vueChoixMatch();
   if (E.sous === 'exercices')  return vueBibliotheque();
   if (E.sous === 'playbook' && PEUT_PLAYBOOK(E.role)) return vuePlaybook();
-  const mes = (DB.classeurs || []).filter(c => (c.acces || []).includes(E.role));
+  const mes = (DB.classeurs || []).filter(c => classeurOuvert(c, E.role));
 
   return `<h1 class="vue-titre">Classeur</h1>
   <p class="vue-sous">Réservé au directeur technique et aux trois coachs. Ce qui se chiffre s'écrit ici ;
@@ -6227,7 +6230,7 @@ function indexOnglet(libelle){
 function ouvreClasseur(id){
   const c = (DB.classeurs || []).find(x => x.id === id);
   if (!c) return;
-  if (!(c.acces || []).includes(E.role)) { toast('Ce classeur ne t\'est pas ouvert'); return; }
+  if (!classeurOuvert(c, E.role)) { toast('Ce classeur ne t\'est pas ouvert'); return; }
   if (c.url && c.url.length > 8) window.open(c.url, '_blank', 'noopener');
   else toast('Ce classeur n\'est pas encore relié à la plateforme');
 }
