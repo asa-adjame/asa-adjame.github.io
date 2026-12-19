@@ -15541,8 +15541,10 @@ function vueAvantApres(){
    fait une faute ». Le DT et le développeur modifient ou suppriment tout clip et
    toute consigne ; chacun le fait pour ce qu'il a envoyé lui-même. Les messages
    du chat se modifiaient déjà (appui long, par leur auteur). */
-/* L'auteur est noté par son identifiant d'effectif (st01…) ; les plus anciennes lignes, par son rôle (dt, hc). */
-const peutModifierInfo = auteur => EST_DT(E.role) || (!!auteur && [(E.moi || {}).id, (E.moi || {}).staffId, E.role].filter(Boolean).includes(auteur));
+/* L'auteur est noté par son identifiant d'effectif (st01…). Les plus anciennes lignes portent
+   un rôle (dt, hc) : plusieurs personnes pouvant partager un rôle, seuls le DT et le développeur
+   les corrigent (même règle en base : p_dir_modifier, p_dir_supprimer). */
+const peutModifierInfo = auteur => EST_DT(E.role) || (!!auteur && [(E.moi || {}).staffId, (E.moi || {}).id].filter(Boolean).includes(auteur));
 
 function modifieConsigne(jid, did){
   const j = parId(jid), d = j && (j.directives || []).find(x => x.id === did);
