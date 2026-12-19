@@ -2399,9 +2399,11 @@ function vueClubRange(){
 /* L'Accueil ne garde que ce qui est à faire aujourd'hui : les rubriques qui ont maintenant
    leur place dans un onglet en sont retirées. Liste noire plutôt que liste blanche : un
    rappel personnel (échéance, feuille à envoyer…) qu'on n'a pas listé reste affiché. */
-const ACCUEIL_DEPLACE = ['Classement', "Résultats de la Ligue d'Or", 'Compétitions et matchs', 'Scouting, préparation et débrief',
+/* 19/12 17:35 — Fathy : la Ligue d'Or et la journée de championnat reviennent sur l'Accueil
+   (classement, résultats de la Ligue d'Or, derniers résultats, compétitions) ; ils restent aussi dans Matchs. */
+const ACCUEIL_DEPLACE = ['Scouting, préparation et débrief',
   'Vidéos des matchs', 'Assiduité', 'Fatigue des joueurs', 'Staff', 'Rapport au président', 'Partenaires', 'Médical',
-  "Briefing d'après-match", 'Cette semaine', 'Derniers résultats', 'Calendrier', 'Situation médicale', 'Rapports du DT'];
+  "Briefing d'après-match", 'Cette semaine', 'Calendrier', 'Situation médicale', 'Rapports du DT'];
 function allegeAccueil(html){
   const d = document.createElement('div'); d.innerHTML = html;
   d.querySelectorAll('.carte, .banniere, .rubrique').forEach(c => {
