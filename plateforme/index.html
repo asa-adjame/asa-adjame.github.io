@@ -1429,6 +1429,21 @@ table.tab tr.nous{background:rgba(255,178,70,.12)}
 #scan-boutons .bouton{min-height:42px}
 #scan-declic{width:68px;height:68px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);cursor:pointer}
 #scan-declic:active{background:#fff}
+
+/* ═══ IMAGES (19/12/2026) : icônes des portes, bandeaux d'onglet, écrans vides ═══ */
+.porte{justify-content:flex-start}.porte .porte-txt{flex:1}
+.porte-ico{flex:0 0 42px;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,rgba(255,178,70,.18),rgba(255,178,70,.06));border:1px solid rgba(255,178,70,.28);color:var(--or)}
+.porte-ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bandeau{position:relative;height:96px;margin:0 0 14px;border-radius:var(--r);overflow:hidden;border:1px solid var(--ligne);
+  background:radial-gradient(ellipse at 85% 30%,#153A63 0%,#0A1F3D 55%,#051630 100%)}
+.bandeau svg{position:absolute;inset:0;width:100%;height:100%}
+.bandeau b{position:absolute;left:16px;bottom:12px;font-family:var(--titre);font-weight:400;font-size:30px;letter-spacing:1.5px;color:var(--texte);
+  text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.bandeau + .vue-titre{display:none}
+.vide::before{content:'';display:block;width:46px;height:46px;margin:0 auto 10px;opacity:.55;
+  background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23FFB246' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='24' cy='24' r='20'/%3E%3Cpath d='M4 24h40M24 4v40M10 10c6 6 6 22 0 28M38 10c-6 6-6 22 0 28'/%3E%3C/svg%3E")}
+@media (min-width:900px){.bandeau{height:120px}.bandeau b{font-size:36px}}
 </style>
 </head>
 <body>
@@ -2392,7 +2407,7 @@ function vueOngletRange(liste){
 }
 
 const porte = (titre, desc, oc) => `<button class="carte porte" onclick="${oc}">
-    <span class="porte-txt"><span class="acc-rt">${esc(titre)}</span><span class="carte-note">${esc(desc)}</span></span>
+    ${typeof iconePorte === 'function' ? iconePorte(titre) : ''}<span class="porte-txt"><span class="acc-rt">${esc(titre)}</span><span class="carte-note">${esc(desc)}</span></span>
     <span class="porte-chev">›</span></button>`;
 const enTete = (t, s) => `<h1 class="vue-titre">${esc(t)}</h1>${s ? `<p class="vue-sous">${esc(s)}</p>` : ''}`;
 const sect = (t, contenu) => contenu ? `<div class="section-titre">${esc(t)}</div>${contenu}` : '';
@@ -2488,6 +2503,98 @@ Object.assign(PLAN, {
   dg: [A_, M_, G_, J_, ['doc', 'Club', vueClubRange], C_],
 });
 PLAN.dv = PLAN.dt;
+
+/* ═════════════════════════════════════════════════════════════════════════
+   IMAGES DANS LA PLATEFORME                                         (19/12/2026)
+
+   Fathy : « pour rendre la plateforme encore plus intuitive est-ce qu'on peut
+   ajouter des images ». Choix : icônes sur les portes, bandeaux en tête des
+   onglets, dessins sur les écrans vides (photos du staff : étape suivante),
+   pour tout le monde. Tout est dessiné ici (SVG au trait, couleurs du club) :
+   pas une image à télécharger, rien qui pèse sur un forfait mobile.
+   ═════════════════════════════════════════════════════════════════════════ */
+Object.assign(ICO, {
+  ballon:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
+  tableau:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9l2 2m0-2l-2 2M14 13a2 2 0 104 0 2 2 0 00-4 0M10 12c1.5-3 3-4 5-4"/><path d="M8 21h8M12 18v3"/>',
+  coche:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h3M14 14h3"/>',
+  graphe:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+  batterie:'<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/>',
+  croix:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
+  livre:'<path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-6a3 3 0 00-3 3"/><path d="M20 4v14h-7"/>',
+  dossier:'<path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 10h18"/>',
+  poignee:'<path d="M2 12l4-4 4 2 3-2 4 1 5 3"/><path d="M6 8v6l4 4 2-1 2 2 2-1 2-3M10 14l2 2M12 12l3 3"/>',
+  versus:'<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20a5 5 0 0110 0M12 20a5 5 0 0110 0"/>',
+});
+
+/* Le nom de la porte → son icône. Une porte inconnue garde une icône neutre. */
+const ICONES_PORTES = {
+  'Scouting, préparation et débrief':'tableau', 'Prochain match':'ballon', "Débriefs d'après-match":'doc',
+  'Feuille et stats du match':'photo', 'Classement et résultats':'trophee', 'Vidéos des matchs':'video',
+  'Planning':'calendrier', 'Calendrier':'calendrier', 'Appel':'coche', 'Présences':'coche',
+  'Assiduité des joueurs':'graphe', 'Entraînement':'sifflet', 'Opposition':'versus', "Vue d'ensemble":'bord',
+  'Fatigue des joueurs':'batterie', 'Médical':'croix', 'Playbook':'tableau', "Bibliothèque d'exercices":'livre',
+  'Quiz vision de jeu':'cerveau', 'Classeur':'dossier', 'Rapports':'graphe', 'Staff':'gens', 'Partenaires':'poignee',
+};
+function iconePorte(titre){
+  return `<span class="porte-ico" aria-hidden="true">${ico(ICONES_PORTES[titre] || 'bord')}</span>`;
+}
+
+/* Les bandeaux : un dessin par onglet, au trait doré sur le bleu nuit du club. */
+const TRAIT_BANDEAU = 'fill="none" stroke="#FFB246" stroke-linecap="round" stroke-linejoin="round"';
+const DESSINS_BANDEAU = (TR => ({
+  // demi-terrain, panier et un ballon en l'air
+  Matchs:`<g ${TR} stroke-width="1.6" opacity=".55"><path d="M210 96V60h150"/><path d="M262 96V66h46v30"/><path d="M250 96a35 35 0 0170 0"/>
+    <path d="M232 96a53 53 0 01106 0" opacity=".6"/><path d="M285 40v-8M273 32h24"/><circle cx="285" cy="44" r="8"/></g>
+    <g ${TR} stroke-width="2" opacity=".9"><circle cx="232" cy="30" r="13"/><path d="M219 30h26M232 17v26M223 21c5 5 5 13 0 18M241 21c-5 5-5 13 0 18"/>
+    <path d="M246 26c12-14 26-6 31 10" stroke-dasharray="3 5" opacity=".7"/></g>`,
+  // un calendrier et un sifflet
+  Agenda:`<g ${TR} stroke-width="1.8" opacity=".8"><rect x="236" y="20" width="76" height="62" rx="8"/><path d="M236 38h76M254 13v14M294 13v14"/>
+    <path d="M250 52h8M268 52h8M286 52h8M250 66h8M268 66h8"/><path d="M285 63l5 5 9-10" stroke-width="2.4"/></g>
+    <g ${TR} stroke-width="1.8" opacity=".5"><circle cx="326" cy="68" r="9"/><path d="M333 62l13-7v11l-13 4"/></g>`,
+  // trois maillots
+  Joueurs:`<g ${TR} stroke-width="1.8">${[[214,.45,7],[262,.9,13],[310,.45,23]].map(([x,o,n]) =>
+    `<g opacity="${o}" transform="translate(${x} 18)"><path d="M10 0l-10 8 6 10 4-3v40h28V15l4 3 6-10-10-8c-2 5-6 7-14 7S12 5 10 0z"/>
+    <text x="24" y="40" text-anchor="middle" font-family="Bebas Neue,Impact,sans-serif" font-size="18" fill="#FFB246" stroke="none">${n}</text></g>`).join('')}</g>`,
+  // tableau tactique : X, O et flèches
+  Outils:`<g ${TR} stroke-width="1.6" opacity=".55"><rect x="206" y="12" width="140" height="72" rx="8"/><path d="M276 12v72"/><circle cx="276" cy="48" r="12"/></g>
+    <g ${TR} stroke-width="2.2" opacity=".95"><path d="M226 30l8 8m0-8l-8 8M232 62l8 8m0-8l-8 8"/><circle cx="312" cy="34" r="5"/><circle cx="318" cy="66" r="5"/>
+    <path d="M240 40c14 4 22 14 30 22" stroke-dasharray="4 4"/><path d="M266 56l5 7-8 0"/><path d="M244 66c18 0 34-8 50-24"/><path d="M288 40l7 1-2 7"/></g>`,
+  // un trophée et des étoiles
+  Club:`<g ${TR} stroke-width="1.9" opacity=".9"><path d="M262 18h40v20a20 20 0 01-40 0z"/><path d="M262 24h-12v4a12 12 0 0012 12M302 24h12v4a12 12 0 01-12 12"/>
+    <path d="M276 58h12v12h-12zM266 82h32M270 70h24v12h-24z"/></g>
+    <g ${TR} stroke-width="1.5" opacity=".45"><path d="M228 30l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1zM336 22l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1zM342 64l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/></g>`,
+  // croix médicale et tracé du cœur
+  'Médical':`<g ${TR} stroke-width="1.6" opacity=".5"><path d="M190 56h40l8-18 12 34 10-26 6 10h94"/></g>
+    <g ${TR} stroke-width="2" opacity=".9"><rect x="282" y="18" width="52" height="52" rx="12"/><path d="M308 30v28M294 44h28"/></g>`,
+  // panier et trajectoire d'un tir
+  Tir:`<g ${TR} stroke-width="1.8" opacity=".55"><path d="M318 14v42"/><path d="M296 20h22v18h-22z"/><path d="M300 42h22"/><path d="M302 42l4 14h10l4-14"/></g>
+    <g ${TR} stroke-width="2" opacity=".9"><path d="M214 84c20-70 70-76 92-44" stroke-dasharray="4 6"/><circle cx="214" cy="84" r="10" opacity=".6"/></g>`,
+}))(TRAIT_BANDEAU);
+DESSINS_BANDEAU['Mon tir'] = DESSINS_BANDEAU.Tir;
+DESSINS_BANDEAU['Ma fiche'] = DESSINS_BANDEAU.Joueurs;
+DESSINS_BANDEAU.Quiz = DESSINS_BANDEAU.Outils;
+
+function bandeauOnglet(nom){
+  const d = DESSINS_BANDEAU[nom];
+  if (!d) return '';
+  return `<div class="bandeau" aria-hidden="true"><svg viewBox="0 0 360 96" preserveAspectRatio="xMaxYMid slice">${d}</svg><b>${esc(nom)}</b></div>`;
+}
+
+/* Chaque onglet (sauf Accueil et Chat) commence par son bandeau, à la racine
+   de l'onglet seulement : un écran ouvert depuis l'onglet garde son titre. */
+(function poseBandeaux(){
+  const fait = new Set();
+  Object.keys(PLAN).forEach(r => (PLAN[r] || []).forEach(t => {
+    if (!t || fait.has(t) || !DESSINS_BANDEAU[t[1]]) return;
+    fait.add(t);
+    const f = t[2], nom = t[1];
+    t[2] = function(){
+      const html = f.apply(this, arguments);
+      if (E.sous || E.page || E.fiche || E.quiz) return html;
+      return bandeauOnglet(nom) + html;
+    };
+  }));
+})();
 /* Les anciens noms d'onglet que les écrans écrivent dans leur bouton « ‹ … » (retour). */
 /* 19/12/2026 — étape 2 : les écrans dont les raccourcis existent déjà dans la barre (Outils, Club). */
 const OUTILS_DANS_BARRE = r => (PLAN[r || E.role] || []).some(o => o[1] === 'Outils' || o[1] === 'Club');
