@@ -1444,6 +1444,14 @@ table.tab tr.nous{background:rgba(255,178,70,.12)}
 .vide::before{content:'';display:block;width:46px;height:46px;margin:0 auto 10px;opacity:.55;
   background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23FFB246' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='24' cy='24' r='20'/%3E%3Cpath d='M4 24h40M24 4v40M10 10c6 6 6 22 0 28M38 10c-6 6-6 22 0 28'/%3E%3C/svg%3E")}
 @media (min-width:900px){.bandeau{height:120px}.bandeau b{font-size:36px}}
+
+/* ═══ PHOTOS DU STAFF (19/12/2026) ═══ */
+.av-s{display:inline-block;border-radius:50%;overflow:hidden;flex:none}
+.av-s img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;border:1.5px solid var(--ligne)}
+.chat-av.a-photo{padding:0;overflow:hidden;background:none!important}
+.chat-av.a-photo img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.ma-photo{display:flex;align-items:center;gap:14px}
+.ma-photo .av-s,.ma-photo .cx-pastille{width:64px;height:64px;flex:0 0 64px}
 </style>
 </head>
 <body>
@@ -4254,9 +4262,10 @@ function vueStaff(){
     const r = ROLES[m.role] || ROLES.as;
     return `<div class="carte">
       <div class="carte-tete">
-        <span class="cx-pastille" style="width:34px;height:34px;flex:0 0 34px;border-radius:9px;font-size:14px;background:${r.couleur}">${r.court}</span>
+        ${(typeof avatarStaff === 'function' && avatarStaff(m, 40)) || `<span class="cx-pastille" style="width:34px;height:34px;flex:0 0 34px;border-radius:9px;font-size:14px;background:${r.couleur}">${r.court}</span>`}
         <div style="min-width:0"><div class="carte-titre">${esc(m.nom)}</div>
           <div class="carte-note">${esc(m.fonction)}${m.externe && !/prestataire/i.test(m.fonction) ? ' · prestataire externe' : ''}</div></div>
+      </div>${typeof boutonsPhotoStaff === 'function' ? boutonsPhotoStaff(m) : ''}<div>
       </div>
       ${objs.length ? objs.map(o => `<div style="margin-bottom:10px">
         <div style="font-size:12.5px;margin-bottom:5px">${esc(o.texte)}</div>
@@ -5369,7 +5378,7 @@ function vueChat(){
     const f = filDe(conv), der = f[f.length - 1], n = nonLusChat(conv);
     return {quand: der ? (der.date + ' ' + der.heure) : '',
       html: `<button class="ct-l${large && conv === actif ? ' actif' : ''}" onclick="ouvreConv('${esc(conv)}')">
-        <span class="chat-av" style="background:${couleur}">${esc(court)}</span>
+        <span class="chat-av" data-qui="${esc(conv)}" style="background:${couleur}">${esc(court)}</span>
         <span class="ct-m">
           <b>${esc(titre)}</b>
           <small>${der ? esc(((estMoi(der.auteur) ? 'Toi : ' : '') + txtMsg(der)).slice(0, 70)) : esc(sous)}</small>
@@ -5442,7 +5451,7 @@ function bulleChat(c, wa){
   const modif = c.modifie && !c.supprime ? '<span class="chat-modif">modifié · </span>' : '';
   const did = `data-id="${esc(c.id)}"`;
   if (wa) return `<div class="chat-b wa-b ${moi ? 'moi' : ''}" ${did}>
-    ${moi ? '' : `<span class="chat-av" style="background:${r.couleur}">${esc(a.joueur ? (a.numero || 'JR') : (vuJoueur && a.role === 'dg') ? (/^pr[ée]s/i.test(a.fonction || '') ? 'PR' : 'DIR') : r.court)}</span>`}
+    ${moi ? '' : `<span class="chat-av" data-qui="${esc(c.auteur || '')}" style="background:${r.couleur}">${esc(a.joueur ? (a.numero || 'JR') : (vuJoueur && a.role === 'dg') ? (/^pr[ée]s/i.test(a.fonction || '') ? 'PR' : 'DIR') : r.court)}</span>`}
     <div class="chat-bulle">
       ${moi && !annonce ? '' : `<div class="chat-nom" style="color:${r.couleur}">${nomAff}${a.externe ? ' · externe' : ''}${annonce ? ` · <span style="color:var(--or)">annonce ${c.fil === FIL_TOUS ? 'à tous' : 'à ton équipe'}</span>` : ''}</div>`}
       ${corps}
@@ -5450,7 +5459,7 @@ function bulleChat(c, wa){
     </div>
   </div>`;
   return `<div class="chat-b ${moi ? 'moi' : ''}" ${did}>
-    <span class="chat-av" style="background:${r.couleur}">${esc(a.joueur ? (a.numero || 'JR') : r.court)}</span>
+    <span class="chat-av" data-qui="${esc(c.auteur || '')}" style="background:${r.couleur}">${esc(a.joueur ? (a.numero || 'JR') : r.court)}</span>
     <div class="chat-bulle">
       <div class="chat-nom" style="color:${r.couleur}">${nomAff}${a.externe ? ' · externe' : ''}${annonce ? ` · <span style="color:var(--or)">annonce ${c.fil === FIL_TOUS ? 'à tous' : 'à ton équipe'}</span>` : ''}</div>
       ${corps}
@@ -5524,7 +5533,7 @@ function vueMessagesJoueur(){
   const ligne = (c) => {
     const f = filDe(c), der = f[f.length - 1], n = nonLusChat(c), info = infoConvJoueur(c);
     return {quand: der ? (der.date + ' ' + der.heure) : '', html: `<button class="ct-l" onclick="ouvreConv('${esc(c)}')">
-      <span class="chat-av" style="background:${info.av.c}">${esc(info.av.t)}</span>
+      <span class="chat-av" data-qui="${esc(c)}" style="background:${info.av.c}">${esc(info.av.t)}</span>
       <span class="ct-m"><b>${esc(info.titre)}</b>
         <small>${der ? esc(((estMoi(der.auteur) ? 'Toi : ' : '') + txtMsg(der)).slice(0, 70)) : esc(info.ligne)}</small></span>
       <span class="ct-d">${der ? `<small>${esc(der.date === AUJ_FR() ? der.heure : String(der.date).slice(0, 5))}</small>` : ''}
@@ -5646,7 +5655,7 @@ function waConversation(o){
   return `<div class="wa" id="wa">
     <div class="wa-tete">
       <button class="wa-retour" onclick="${o.retour}" aria-label="Retour">‹</button>
-      <span class="chat-av" style="background:${o.av.c}">${esc(o.av.t)}</span>
+      <span class="chat-av" data-qui="${esc(E.chatAvec || '')}" style="background:${o.av.c}">${esc(o.av.t)}</span>
       <span class="wa-qui"><b>${esc(o.titre)}</b><small>${esc(o.ligne || '')}</small></span>
     </div>
     <div class="wa-fil" id="chatPane">
@@ -9326,7 +9335,7 @@ function clubCourant(){
       || null;
 }
 
-const TABLES_PERSO = ['push_abonnements', 'notif_preferences', 'photos_chat'];   // 05/11 : la photo d'un message du président
+const TABLES_PERSO = ['push_abonnements', 'notif_preferences', 'photos_chat', 'photos_staff'];   // 05/11 : la photo d'un message du président
 async function enregistrer(table, ligne, surConflit){
   /* Le dirigeant est en lecture seule partout, SAUF le fil du staff (26/10/2026 :
      « ils doivent aussi pouvoir communiquer »). La base tient la même règle. */
@@ -10705,6 +10714,7 @@ async function enrichitDepuisPlateforme(){
     if (typeof relieSession === 'function') relieSession();
     /* 01/11/2026 : les photos de profil, en arrière-plan (p3q_photos.js). */
     if (typeof chargePhotos === 'function') setTimeout(chargePhotos, 0);
+    if (typeof chargePhotosStaff === 'function') setTimeout(chargePhotosStaff, 0);
     return true;
   } catch (e){
     SOURCE.donnees = 'identite';
@@ -14988,6 +14998,115 @@ function vueParametres(){
   <p class="vue-sous">Tes réglages. Ils te suivent sur tous tes appareils.</p>
   ${SECTIONS_PARAMETRES.map(s => `<div class="section-titre">${esc(s.titre)}</div>${s.html()}`).join('')}`;
 }
+
+
+/* ═════════════════════════════════════════════════════════════════════════
+   PHOTOS DU STAFF                                                   (19/12/2026)
+
+   Même principe que les photos des joueurs (01/11) : recadrée au carré,
+   réduite à 192 px, rangée dans sa propre table (photos_staff), copie sur
+   l'appareil, on ne télécharge que ce qui a changé.
+   Chacun met SA photo dans ses Paramètres ; le DT et le développeur peuvent
+   la mettre pour n'importe qui depuis l'écran Staff. La base tient la même
+   règle (p_ps_ecrire) ; un invité n'écrit jamais.
+   Elle apparaît dans l'écran Staff, les Paramètres et le chat — où les
+   photos des joueurs apparaissent maintenant aussi.
+   ═════════════════════════════════════════════════════════════════════════ */
+const CLE_PHOTOS_STAFF = 'asa-photos-staff';
+let PHOTOS_STAFF = (() => { try { return JSON.parse(localStorage.getItem(CLE_PHOTOS_STAFF) || '{}') || {}; } catch (e){ return {}; } })();
+const photoStaffDe = id => (id && PHOTOS_STAFF[id] && PHOTOS_STAFF[id].photo) || '';
+function gardePhotosStaff(){ try { localStorage.setItem(CLE_PHOTOS_STAFF, JSON.stringify(PHOTOS_STAFF)); } catch (e){} }
+const idStaff = m => m && (m.staffId || m.id);
+const PEUT_PHOTO_STAFF = id => !!id && !!E.role && E.role !== 'iv' && E.role !== 'jr'
+  && (['dt', 'dv'].includes(E.role) || id === auteurMoi());
+
+function avatarStaff(m, t){
+  const p = photoStaffDe(idStaff(m));
+  if (!p) return '';
+  t = t || 34;
+  return `<span class="av-s" style="width:${t}px;height:${t}px;flex:0 0 ${t}px"><img src="${p}" alt="" loading="lazy"></span>`;
+}
+
+async function chargePhotosStaff(){
+  if (!enLigne()) return;
+  const club = clubCourant();
+  if (!club) return;
+  try {
+    const liste = await api('photos_staff?select=staff_id,maj&club_id=eq.' + club) || [];
+    const enBase = {};
+    liste.forEach(x => { enBase[x.staff_id] = x.maj; });
+    Object.keys(PHOTOS_STAFF).forEach(id => { if (!(id in enBase)) delete PHOTOS_STAFF[id]; });
+    const aCharger = Object.keys(enBase).filter(id => !PHOTOS_STAFF[id] || PHOTOS_STAFF[id].maj !== enBase[id]);
+    for (let i = 0; i < aCharger.length; i += 20){
+      const lot = aCharger.slice(i, i + 20).map(id => '"' + String(id).replace(/"/g, '') + '"').join(',');
+      const l = await api('photos_staff?select=staff_id,photo,maj&club_id=eq.' + club + '&staff_id=in.(' + encodeURIComponent(lot) + ')') || [];
+      l.forEach(x => { PHOTOS_STAFF[x.staff_id] = {photo: x.photo, maj: x.maj}; });
+    }
+    gardePhotosStaff();
+    if (aCharger.length && typeof rendVue === 'function' && E.role) rendVue();
+  } catch (e){ /* sans photos, tout marche comme avant */ }
+}
+
+async function photoChoisieStaff(input, id){
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f || !PEUT_PHOTO_STAFF(id)) return;
+  try {
+    const photo = await reduitPortrait(f);
+    const maj = new Date().toISOString();
+    PHOTOS_STAFF[id] = {photo, maj}; gardePhotosStaff();
+    await enregistrer('photos_staff', {staff_id: id, photo, maj, par: auteurMoi() || E.role}, 'staff_id');
+    toast('Photo enregistrée');
+    rendVue();
+  } catch (e){ toast('Photo illisible : essaie une autre image.'); }
+}
+
+async function retirePhotoStaff(id){
+  if (!PEUT_PHOTO_STAFF(id) || !PHOTOS_STAFF[id]) return;
+  if (!confirm('Retirer cette photo ?')) return;
+  delete PHOTOS_STAFF[id]; gardePhotosStaff();
+  await supprimer('photos_staff', 'staff_id=eq.' + encodeURIComponent(id));
+  toast('Photo retirée');
+  rendVue();
+}
+
+function boutonsPhotoStaff(m){
+  const id = idStaff(m);
+  if (!PEUT_PHOTO_STAFF(id)) return '';
+  const a = !!photoStaffDe(id), k = 'phs-' + String(id).replace(/[^\w-]/g, '');
+  return `<input id="${k}" type="file" accept="image/*" hidden onchange="photoChoisieStaff(this,'${esc(id)}')">
+  <div class="ph-act" style="margin:10px 0 4px">
+    <button class="bouton fant" onclick="document.getElementById('${k}').click()">${ico('photo')} ${a ? 'Changer la photo' : 'Ajouter une photo'}</button>
+    ${a ? `<button class="ph-retire" onclick="retirePhotoStaff('${esc(id)}')">Retirer</button>` : ''}
+  </div>`;
+}
+
+/* Paramètres : « Ma photo », pour tout le staff (pas les joueurs ni les invités). */
+SECTIONS_PARAMETRES.unshift({titre: 'Ma photo', html: () => {
+  if (!E.role || E.role === 'jr' || E.role === 'iv') return '';
+  const r = ROLES[E.role] || ROLES.as;
+  return `<div class="carte"><div class="ma-photo">
+    ${avatarStaff(E.moi, 64) || `<span class="cx-pastille" style="border-radius:50%;font-size:20px;background:${r.couleur}">${esc(r.court)}</span>`}
+    <p class="msg-txt" style="margin:0">Elle apparaît à côté de ton nom dans le chat et dans l'écran Staff.</p></div>
+    ${boutonsPhotoStaff(E.moi)}</div>`;
+}});
+/* Une section vide (joueur, invité) ne doit pas laisser son titre seul. */
+{ const _vp = vueParametres;
+  vueParametres = function(){ return _vp.apply(this, arguments).replace(/<div class="section-titre">[^<]*<\/div>(?=<div class="section-titre">|$)/g, ''); }; }
+
+/* Le chat : la photo (staff ou joueur) à la place des initiales, quand il y en a une. */
+function photosDansChat(){
+  document.querySelectorAll('.chat-av[data-qui]:not(.a-photo)').forEach(el => {
+    let q = el.dataset.qui || '';
+    if (/^[A-Z]:/.test(q)) q = q.slice(2);
+    const p = photoStaffDe(q) || (typeof photoDe === 'function' ? photoDe(q) : '');
+    if (!p) return;
+    el.classList.add('a-photo');
+    el.innerHTML = `<img src="${p}" alt="">`;
+  });
+}
+{ const _rv = rendVue; rendVue = function(){ const x = _rv.apply(this, arguments); photosDansChat(); return x; }; }
+if (typeof waMajFil === 'function'){ const _wm = waMajFil; waMajFil = function(){ const x = _wm.apply(this, arguments); setTimeout(photosDansChat, 0); return x; }; }
 
 function blocNotifsReglages(){
   if (E.role === 'iv') return '<div class="carte"><p class="msg-txt">Les comptes invités ne reçoivent pas de notification.</p></div>';
