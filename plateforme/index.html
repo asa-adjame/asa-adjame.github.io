@@ -1459,6 +1459,7 @@ table.tab tr.nous{background:rgba(255,178,70,.12)}
 .pb-rub .pb-rub-nom{font-family:var(--titre);font-size:16.5px;letter-spacing:1.2px;line-height:1.05;margin-top:4px}
 .pb-rub.vide-rub{opacity:.55}
 @media (min-width:900px){.pb-rubs{grid-template-columns:repeat(4,1fr)}}
+
 </style>
 </head>
 <body>
@@ -15153,6 +15154,94 @@ function photosDansChat(){
 }
 { const _rv = rendVue; rendVue = function(){ const x = _rv.apply(this, arguments); photosDansChat(); return x; }; }
 if (typeof waMajFil === 'function'){ const _wm = waMajFil; waMajFil = function(){ const x = _wm.apply(this, arguments); setTimeout(photosDansChat, 0); return x; }; }
+
+
+/* ═════════════════════════════════════════════════════════════════════════
+   RETOUR PAR GLISSEMENT                                             (19/12/2026)
+
+   Fathy : « sur téléphone qu'on puisse faire retour en swippant de la gauche
+   vers la droite ». Deux choses, un seul retour — celui du bouton « ‹ … »
+   affiché à l'écran (ou ‹ d'une conversation) :
+   1. Le geste : partir du bord gauche (28 px) et glisser vers la droite. Une
+      flèche suit le doigt ; au-delà de 80 px, on lâche → retour. Pas sur un
+      iPhone dans Safari (Safari a déjà son propre glissement, qui passe par 2),
+      ni sur un terrain de playbook, un champ de saisie ou une carte.
+   2. Le retour du téléphone (bouton ou geste Android, glissement de Safari) :
+      tant qu'un bouton « ‹ » est à l'écran, une étape est posée dans
+      l'historique ; le retour du téléphone la consomme et appuie sur « ‹ ».
+      À la racine d'un onglet, il n'y a plus d'étape : le téléphone fait ce
+      qu'il fait d'habitude. La conversation du chat garde sa propre étape
+      (WA_HISTOIRE, 03/11) : on ne s'en mêle pas quand elle est ouverte.
+   ═════════════════════════════════════════════════════════════════════════ */
+function boutonRetourEcran(){
+  const wa = document.querySelector('#wa .wa-retour');
+  if (wa) return wa;
+  const vue = document.getElementById('vue');
+  if (!vue) return null;
+  return [...vue.querySelectorAll('button')].find(b => b.offsetParent !== null && /^‹/.test((b.textContent || '').trim())) || null;
+}
+let RG_ETAT = false, RG_IGNORE = false, RG_DERNIER = 0;
+function rgSynchro(){
+  if (document.getElementById('wa')) return;          // le chat tient son étape
+  const b = boutonRetourEcran();
+  try {
+    if (b && !RG_ETAT){ history.pushState({rg: 1}, ''); RG_ETAT = true; }
+    else if (!b && RG_ETAT){ RG_ETAT = false; RG_IGNORE = true; history.back(); }
+  } catch (e){}
+}
+window.addEventListener('popstate', ev => {
+  if (RG_IGNORE){ RG_IGNORE = false; return; }
+  if (!RG_ETAT) return;
+  if (ev.state && ev.state.rg) return;                 // on revient SUR notre étape (le chat a retiré la sienne)
+  if (document.getElementById('wa')) return;
+  RG_ETAT = false; RG_DERNIER = Date.now();
+  const b = boutonRetourEcran();
+  if (b) b.click();
+});
+{ const _rvRg = rendVue; rendVue = function(){ const x = _rvRg.apply(this, arguments); setTimeout(rgSynchro, 0); return x; }; }
+
+/* Revenir comme le ferait le retour du téléphone. */
+function retourParGeste(){
+  if (Date.now() - RG_DERNIER < 500) return;
+  RG_DERNIER = Date.now();
+  if (document.getElementById('wa')){
+    if (typeof WA_HISTOIRE !== 'undefined' && WA_HISTOIRE){ try { history.back(); return; } catch (e){} }
+  } else if (RG_ETAT){ try { history.back(); return; } catch (e){} }
+  const b = boutonRetourEcran();
+  if (b) b.click();
+}
+
+(function geste(){
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const autonome = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (ios && !autonome) return;                        // Safari : son glissement natif passe par popstate
+  const BORD = 28, SEUIL = 80;
+  let x0 = 0, y0 = 0, actif = false, dx = 0;
+  /* 19/12/2026 — Fathy : « je veux pas que la flèche soit visible » : le geste ne montre rien. */
+  const montre = () => {}, cache = () => {};
+  document.addEventListener('touchstart', e => {
+    actif = false; dx = 0;
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (t.clientX > BORD) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, canvas, .pb-terrain, .terrain-enrob, .pb-apercu, [data-sans-glisse]')) return;
+    const ov = document.getElementById('ouverture');
+    if (ov && ov.classList.contains('joue')) return;
+    if (!boutonRetourEcran()) return;
+    x0 = t.clientX; y0 = t.clientY; actif = true;
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (!actif) return;
+    const t = e.touches[0];
+    dx = t.clientX - x0;
+    const dy = Math.abs(t.clientY - y0);
+    if (dy > 40 && dy > dx){ actif = false; cache(); return; }   // c'est un défilement
+    if (dx > 6) montre(dx);
+  }, {passive: true});
+  const fin = () => { if (!actif) return; actif = false; const ok = dx >= SEUIL; cache(); if (ok) retourParGeste(); };
+  document.addEventListener('touchend', fin, {passive: true});
+  document.addEventListener('touchcancel', () => { actif = false; cache(); }, {passive: true});
+})();
 
 function blocNotifsReglages(){
   if (E.role === 'iv') return '<div class="carte"><p class="msg-txt">Les comptes invités ne reçoivent pas de notification.</p></div>';
