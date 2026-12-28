@@ -1484,6 +1484,15 @@ table.tab tr.nous{background:rgba(255,178,70,.12)}
 .jr-badge .porte-txt{flex:1;min-width:0;display:flex;flex-direction:column}
 .jr-badge-b{flex:none;padding:8px 12px;font-size:13px}
 .jr-absent{display:block;margin:-4px 0 12px auto;padding:2px 4px;font-size:13px}
+/* 28/12 — Fathy : « dans l'accueil il y a des rubriques qui se touchent ». Depuis que les titres sont
+   entrés dans les cartes (07/12), plus rien ne les séparait : un écart régulier de 12 px entre rubriques. */
+#vue>.notif-carte,#vue>.jr-badge{margin-bottom:12px}
+#vue>.jr-badge+.jr-absent{margin-top:-6px}
+.dsk-g>:not(.section-titre)+:not(.section-titre),.dsk-d>:not(.section-titre)+:not(.section-titre){margin-top:12px}
+.dsk-g>.banniere,.dsk-d>.banniere{margin-bottom:0}
+@media screen and (max-width:1099px){.dsk2>.dsk-d{margin-top:12px}.dsk2>.dsk-d>.section-titre:first-child{margin-top:22px}}
+/* Une liste compacte qui a reçu un titre de rubrique (titresDansCartes) prend les marges des autres cartes. */
+#vue .carte[style*="padding:6px 14px"]:has(> .acc-rt:first-child){padding:16px!important}
 </style>
 </head>
 <body>
