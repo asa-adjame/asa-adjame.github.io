@@ -1460,6 +1460,22 @@ table.tab tr.nous{background:rgba(255,178,70,.12)}
 .pb-rub.vide-rub{opacity:.55}
 @media (min-width:900px){.pb-rubs{grid-template-columns:repeat(4,1fr)}}
 
+
+/* ═══ DEMANDES D'ABSENCE (28/12/2026) ═══ */
+.abs-l{padding:10px 0;border-bottom:1px solid var(--ligne)}
+.abs-l:last-of-type{border-bottom:0}
+.abs-q{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.abs-q .etiq,.carte-tete .pousse .etiq{white-space:nowrap;flex:none}
+.abs-choix{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 2px;background:none;border:0;
+  border-bottom:1px solid var(--ligne);color:inherit;font:inherit;cursor:pointer}
+.abs-choix:last-child{border-bottom:0}
+.abs-choix i{width:24px;height:24px;flex:none;border-radius:7px;border:1.5px solid var(--or);display:flex;align-items:center;
+  justify-content:center;font-style:normal;font-weight:700;color:var(--nuit)}
+.abs-choix.on i{background:var(--or)}
+.abs-choix small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
+.abs-motifs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.abs-motif{padding:9px 14px;border-radius:999px;border:1px solid var(--ligne);background:none;color:inherit;font:inherit;cursor:pointer}
+.abs-motif.on{background:var(--or);color:var(--nuit);border-color:var(--or);font-weight:600}
 </style>
 </head>
 <body>
@@ -2455,7 +2471,8 @@ function vueAgendaRange(){
         + (!R_('dg') ? porte('Planning', 'Les créneaux des séances', "ouvreSous('planning')") : ''))
     + sect('Saisie', (PEUT_PAGE('seance') ? porte('Entraînement', 'Saisir l’entraînement du jour', "ouvrePage('seance')") : '')
         + (PEUT_PAGE('opposition') ? porte('Opposition', 'Les oppositions à l’entraînement', "ouvrePage('opposition')") : ''))
-    + sect('Suivi', R_('dt', 'dv', 'dg') ? porte('Assiduité des joueurs', 'Présences du mois, joueur par joueur', "ouvreSous('assiduite')") : ''));
+    + sect('Suivi', (R_('dt', 'dv', 'hc') ? porte("Demandes d'absence", 'Les joueurs qui demandent à manquer une séance', "ouvreSous('absences')") : '')
+        + (R_('dt', 'dv', 'dg') ? porte('Assiduité des joueurs', 'Présences du mois, joueur par joueur', "ouvreSous('assiduite')") : '')));
 }
 function vueJoueursRange(){
   return vueOngletRange(() => {
@@ -2553,7 +2570,7 @@ const ICONES_PORTES = {
   'Planning':'calendrier', 'Calendrier':'calendrier', 'Appel':'coche', 'Présences':'coche',
   'Assiduité des joueurs':'graphe', 'Entraînement':'sifflet', 'Opposition':'versus', "Vue d'ensemble":'bord',
   'Fatigue des joueurs':'batterie', 'Médical':'croix', 'Playbook':'tableau', "Bibliothèque d'exercices":'livre',
-  'Quiz vision de jeu':'cerveau', 'Classeur':'dossier', 'Rapports':'graphe', 'Staff':'gens', 'Partenaires':'poignee',
+  'Quiz vision de jeu':'cerveau', 'Classeur':'dossier', 'Rapports':'graphe', 'Staff':'gens', 'Partenaires':'poignee', "Demandes d'absence":'coche',
 };
 function iconePorte(titre){
   return `<span class="porte-ico" aria-hidden="true">${ico(ICONES_PORTES[titre] || 'bord')}</span>`;
@@ -3063,6 +3080,9 @@ function vueAccueil(){
   /* 02/12/2026 — corriger la feuille d'un match déjà enregistré (DT et développeur). */
   if (E.sous === 'corrigeMatch') return vueCorrigeMatch();
   if (E.sous === 'relances')   return vueRelances();
+  /* 28/12/2026 — les demandes d'absence (joueur : formulaire ; DT, head coach : réponses). */
+  if (E.sous === 'absences')     return vueAbsences();
+  if (E.sous === 'absence-form') return vueFormAbsence();
   if (E.sous === 'staff')      return vueStaff();
   if (E.sous === 'prochain')   return vueProchainMatch();
   if (E.sous === 'scouting')   return vueScoutings();      // 14/12/2026
@@ -10762,6 +10782,7 @@ async function enrichitDepuisPlateforme(){
     /* 01/11/2026 : les photos de profil, en arrière-plan (p3q_photos.js). */
     if (typeof chargePhotos === 'function') setTimeout(chargePhotos, 0);
     if (typeof chargePhotosStaff === 'function') setTimeout(chargePhotosStaff, 0);
+    if (typeof chargeAbsences === 'function') setTimeout(chargeAbsences, 0);
     return true;
   } catch (e){
     SOURCE.donnees = 'identite';
@@ -13830,6 +13851,13 @@ function blocATraiter(){
                          t: `${r.total} chose${r.total > 1 ? 's' : ''} à relancer`});
   }
 
+  // les demandes d'absence des joueurs (DT, développeur, head coach — 28/12/2026)
+  if (typeof DECIDE_ABS === 'function' && DECIDE_ABS(E.role)){
+    const n = absencesVisibles().filter(d => d.statut === 'attente').length;
+    if (n) l.push({c: 'var(--alerte)', a: `ouvreSous('absences')`, b: 'Répondre',
+                   t: `${n} demande${n > 1 ? 's' : ''} d'absence`});
+  }
+
   if (!l.length) return '';
   return `<div class="carte acc-faire">
     <div class="acc-rt">À traiter</div>
@@ -15242,6 +15270,203 @@ function retourParGeste(){
   document.addEventListener('touchend', fin, {passive: true});
   document.addEventListener('touchcancel', () => { actif = false; cache(); }, {passive: true});
 })();
+
+
+/* ═════════════════════════════════════════════════════════════════════════
+   DEMANDES D'ABSENCE                                                (28/12/2026)
+
+   Fathy : « ajouter la possibilité aux joueurs de demander l'autorisation au
+   coach et au DT de ne pas participer aux entraînements de manière
+   individuelle ». Choix : le DT (et le développeur) pour tous, le head coach
+   pour son équipe — le premier qui répond décide ; le joueur choisit une ou
+   plusieurs séances à venir du planning de son équipe, un motif, un mot ;
+   l'absence acceptée se lit à l'appel ; les demandes en attente arrivent dans
+   « À traiter ».
+
+   Table demandes_absence (sql/demandes_absence.sql) : le joueur crée SA
+   demande (en attente) et peut l'annuler tant qu'elle attend ; dt, dv, hc
+   répondent ; lecture : le joueur les siennes, le staff qui en a besoin
+   (coachs, assistant, médical) toutes. La base ne connaît pas l'équipe du
+   head coach : c'est la partie Pro / Espoirs choisie qui lui montre la sienne.
+   ═════════════════════════════════════════════════════════════════════════ */
+const MOTIFS_ABS = ['Malade', 'Blessé', 'Famille', 'École / travail', 'Autre'];
+const DECIDE_ABS = r => ['dt', 'dv', 'hc'].includes(r);
+const VOIT_ABS = r => ['dt', 'dv', 'hc', 'ca', 'cd', 'as', 'ki', 'md', 'pp'].includes(r);
+const STATUT_ABS = {attente: ['En attente', 'var(--alerte)'], acceptee: ['Acceptée', 'var(--physique)'],
+  refusee: ['Refusée', 'var(--danger)'], annulee: ['Annulée', 'var(--gris)']};
+const ABS_F = {seances: [], motif: '', message: ''};
+let ABS_T = 0;
+if (!DB.absences) DB.absences = [];
+
+const isoDeFr = f => { const m = String(f || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+const uuidAbs = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const absDeLigne = x => ({id: x.id, joueur: x.joueur_id, equipe: x.equipe, jour: x.jour, heure: x.heure || '', seance: x.seance || '',
+  motif: x.motif, message: x.message || '', statut: x.statut, reponse: x.reponse || '', decidePar: x.decide_par || '',
+  decideLe: x.decide_le || '', creeLe: x.cree_le || ''});
+
+async function chargeAbsences(){
+  if (!enLigne() || !E.role || !(E.role === 'jr' || VOIT_ABS(E.role))) return;
+  const club = clubCourant();
+  if (!club) return;
+  ABS_T = Date.now();
+  try {
+    const l = await api('demandes_absence?select=*&club_id=eq.' + club + '&jour=gte.' + plusJours(AUJ(), -45) + '&order=jour.asc');
+    if (!Array.isArray(l)) return;
+    const ids = new Set(l.map(x => x.id));
+    const avant = JSON.stringify(DB.absences);
+    DB.absences = l.map(absDeLigne).concat((DB.absences || []).filter(d => d._local && !ids.has(d.id)));
+    const saisie = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (JSON.stringify(DB.absences) !== avant && E.role && !saisie) rendVue();
+  } catch (e){ /* sans réseau, on garde ce qu'on a */ }
+}
+const rafraichitAbsences = () => { if (Date.now() - ABS_T > 60000) setTimeout(chargeAbsences, 0); };
+
+const quandAbs = d => `${libJour(d.jour)}${d.heure ? ' · ' + d.heure : ''}${d.seance ? ' · ' + d.seance : ''}`;
+const etiqAbs = st => { const x = STATUT_ABS[st] || STATUT_ABS.attente; return `<span class="etiq pleine" style="background:${x[1]}">${x[0]}</span>`; };
+const nomDecideur = id => ((typeof membre === 'function' && membre(id)) || {}).nom || '';
+function demandeVivante(jid, jour, heure){
+  return (DB.absences || []).find(d => d.joueur === jid && d.jour === jour && (d.heure || '') === (heure || '') && d.statut !== 'annulee');
+}
+function absenceAutorisee(jid, jour){
+  return (DB.absences || []).find(d => d.joueur === jid && d.jour === jour && d.statut === 'acceptee') || null;
+}
+/* Ce que voit celui qui répond : les joueurs de la partie choisie (Pro / Espoirs). */
+function absencesVisibles(){
+  const ids = new Set((DB.joueurs || []).map(j => j.id));
+  return (DB.absences || []).filter(d => ids.has(d.joueur) && d.statut !== 'annulee');
+}
+
+/* ─────────────────────────────── le joueur */
+function seancesAVenirJoueur(){
+  const j = E.joueur;
+  if (!j || typeof creneauxDe !== 'function') return [];
+  const auj = AUJ(), lundi = lundiDe(auj), fin = plusJours(auj, 21);
+  return [0, 7, 14, 21].flatMap(k => creneauxDe(j.equipe, plusJours(lundi, k)))
+    .filter(c => c.jour >= auj && c.jour <= fin && c.type !== 'Match');
+}
+
+function blocAbsencesJoueur(){
+  const j = E.joueur;
+  if (!j) return '';
+  rafraichitAbsences();
+  const auj = AUJ();
+  const mes = (DB.absences || []).filter(d => d.joueur === j.id && d.statut !== 'annulee' && d.jour >= plusJours(auj, -7))
+    .sort((a, b) => (a.jour + a.heure).localeCompare(b.jour + b.heure));
+  return `<div class="section-titre">Mes absences</div>
+  <div class="carte">
+    ${mes.length ? mes.map(d => `<div class="abs-l">
+        <div class="abs-q"><b>${esc(quandAbs(d))}</b>${etiqAbs(d.statut)}</div>
+        <div class="carte-note" style="margin-top:3px">${esc(d.motif)}${d.message ? ' · ' + esc(d.message) : ''}</div>
+        ${d.statut !== 'attente' && (d.reponse || d.decidePar) ? `<div class="carte-note" style="margin-top:3px">Réponse${nomDecideur(d.decidePar) ? ' de ' + esc(nomDecideur(d.decidePar)) : ''}${d.reponse ? ' : « ' + esc(d.reponse) + ' »' : ''}</div>` : ''}
+        ${d.statut === 'attente' ? `<button class="ph-retire" style="margin-top:6px" onclick="annuleAbsence('${esc(d.id)}')">Annuler la demande</button>` : ''}
+      </div>`).join('')
+      : '<p class="carte-note">Tu dois manquer un entraînement ? Demande l\'autorisation au DT et au coach.</p>'}
+    <button class="bouton fant plein" style="margin-top:10px" onclick="ABS_F.seances=[];ABS_F.motif='';ABS_F.message='';ouvreSous('absence-form')">Demander une absence</button>
+  </div>`;
+}
+{ const _bpAbs = blocPlanningAccueil;
+  blocPlanningAccueil = function(){ return _bpAbs.apply(this, arguments) + (E.role === 'jr' ? blocAbsencesJoueur() : ''); }; }
+
+function vueFormAbsence(){
+  const j = E.joueur;
+  if (!j) return retour('Accueil', 'fermeSous()');
+  const libres = seancesAVenirJoueur().filter(c => !demandeVivante(j.id, c.jour, c.debut));
+  return `${retour('Accueil', 'fermeSous()')}
+  <h1 class="vue-titre">Demander une absence</h1>
+  <p class="vue-sous">Ta demande part au DT et au head coach. Leur réponse s'affichera sur ton accueil.</p>
+  <div class="section-titre">1. Quel entraînement ?</div>
+  ${libres.length ? `<div class="carte">${libres.map(c => { const k = c.jour + '|' + (c.debut || ''); const on = ABS_F.seances.includes(k);
+      return `<button class="abs-choix${on ? ' on' : ''}" onclick="choixSeanceAbs('${esc(k)}')"><i>${on ? '✓' : ''}</i>
+        <span><b>${esc(libJour(c.jour))}${c.debut ? ' · ' + esc(c.debut) : ''}</b><small>${esc(c.type || 'Entraînement')}${c.lieu ? ' · ' + esc(c.lieu) : ''}</small></span></button>`; }).join('')}</div>`
+    : '<div class="vide">Aucun entraînement à venir au planning des trois prochaines semaines.</div>'}
+  <div class="section-titre">2. Pourquoi ?</div>
+  <div class="abs-motifs">${MOTIFS_ABS.map((m, i) => `<button class="abs-motif${ABS_F.motif === m ? ' on' : ''}" onclick="ABS_F.motif=MOTIFS_ABS[${i}];rendVue()">${esc(m)}</button>`).join('')}</div>
+  <div class="section-titre">3. Un mot pour le coach</div>
+  <textarea id="absMsg" class="champ" rows="3" maxlength="500" placeholder="${ABS_F.motif === 'Autre' ? 'Explique en quelques mots (obligatoire)' : 'Facultatif'}"
+    oninput="ABS_F.message=this.value">${esc(ABS_F.message || '')}</textarea>
+  <button class="bouton plein gros" style="margin-top:14px" onclick="envoieAbsence()">Envoyer la demande</button>`;
+}
+function choixSeanceAbs(k){
+  const i = ABS_F.seances.indexOf(k);
+  if (i < 0) ABS_F.seances.push(k); else ABS_F.seances.splice(i, 1);
+  rendVue();
+}
+async function envoieAbsence(){
+  const j = E.joueur;
+  if (!j) return;
+  if (!ABS_F.seances.length){ toast('Choisis au moins un entraînement'); return; }
+  if (!ABS_F.motif){ toast('Choisis un motif'); return; }
+  const msg = (ABS_F.message || '').trim().slice(0, 500);
+  if (ABS_F.motif === 'Autre' && !msg){ toast('Explique en quelques mots pourquoi'); return; }
+  const l = seancesAVenirJoueur();
+  let n = 0;
+  for (const k of ABS_F.seances){
+    const [jour, heure] = k.split('|');
+    if (demandeVivante(j.id, jour, heure)) continue;
+    const c = l.find(x => x.jour === jour && (x.debut || '') === heure) || {};
+    const d = {id: uuidAbs(), joueur: j.id, equipe: j.equipe, jour, heure, seance: c.type || 'Entraînement',
+      motif: ABS_F.motif, message: msg, statut: 'attente', reponse: '', decidePar: '', decideLe: '', creeLe: new Date().toISOString(), _local: true};
+    (DB.absences = DB.absences || []).push(d);
+    await enregistrer('demandes_absence', {id: d.id, joueur_id: j.id, equipe: j.equipe, jour, heure, seance: d.seance,
+      motif: d.motif, message: msg || null, statut: 'attente'});
+    n++;
+  }
+  ABS_F.seances = []; ABS_F.motif = ''; ABS_F.message = '';
+  toast(n > 1 ? n + ' demandes envoyées' : 'Demande envoyée');
+  E.sous = null; rendVue(); window.scrollTo(0, 0);
+}
+async function annuleAbsence(id){
+  const d = (DB.absences || []).find(x => x.id === id);
+  if (!d || d.statut !== 'attente' || E.role !== 'jr') return;
+  if (!confirm('Annuler cette demande d\'absence ?')) return;
+  d.statut = 'annulee';
+  await modifier('demandes_absence', 'id=eq.' + id, {statut: 'annulee'});
+  toast('Demande annulée');
+  rendVue();
+}
+
+/* ─────────────────────────────── le DT, le développeur, le head coach */
+function vueAbsences(){
+  rafraichitAbsences();
+  const l = absencesVisibles();
+  const att = l.filter(d => d.statut === 'attente').sort((a, b) => (a.jour + a.heure).localeCompare(b.jour + b.heure));
+  const rec = l.filter(d => d.statut !== 'attente')
+    .sort((a, b) => String(b.decideLe || b.jour).localeCompare(String(a.decideLe || a.jour))).slice(0, 20);
+  const peut = DECIDE_ABS(E.role);
+  const carte = d => {
+    const j = parId(d.joueur) || {nom: d.joueur, equipe: d.equipe};
+    return `<div class="carte">
+      <div class="carte-tete">${(typeof avatarJoueur === 'function' && avatarJoueur(j, 36)) || ''}
+        <div style="min-width:0"><div class="carte-titre">${esc(j.nom)}</div><div class="carte-note">${esc(nomEq(d.equipe || j.equipe))}</div></div>
+        <span class="pousse">${etiqAbs(d.statut)}</span></div>
+      <p class="msg-txt" style="margin:10px 0 4px"><b>${esc(quandAbs(d))}</b></p>
+      <p class="carte-note">Motif : ${esc(d.motif)}${d.message ? ' — « ' + esc(d.message) + ' »' : ''}</p>
+      ${d.statut === 'attente' && peut ? `<textarea id="absRep-${esc(d.id)}" class="champ" rows="2" maxlength="300" placeholder="Réponse au joueur (facultatif)" style="margin-top:10px"></textarea>
+        <div class="g2" style="margin-top:10px">
+          <button class="bouton fant" onclick="decideAbsence('${esc(d.id)}','refusee')">Refuser</button>
+          <button class="bouton plein" onclick="decideAbsence('${esc(d.id)}','acceptee')">Accepter</button></div>`
+        : d.statut !== 'attente' ? `<p class="carte-note" style="margin-top:6px">${STATUT_ABS[d.statut][0]}${nomDecideur(d.decidePar) ? ' par ' + esc(nomDecideur(d.decidePar)) : ''}${d.decideLe ? ' le ' + esc(jourFr(String(d.decideLe).slice(0, 10)).slice(0, 5)) : ''}${d.reponse ? ' · « ' + esc(d.reponse) + ' »' : ''}</p>` : ''}
+    </div>`;
+  };
+  return `${retour('Accueil', 'fermeSous()')}
+  <h1 class="vue-titre">Demandes d'absence</h1>
+  <p class="vue-sous">Les joueurs qui demandent à manquer une séance. ${peut ? 'Le premier qui répond décide ; le joueur voit la réponse sur son accueil.' : 'Le DT et le head coach y répondent.'}</p>
+  <div class="section-titre">En attente${att.length ? ' (' + att.length + ')' : ''}</div>
+  ${att.length ? att.map(carte).join('') : '<div class="vide">Aucune demande en attente.</div>'}
+  ${rec.length ? `<div class="section-titre">Réponses récentes</div>${rec.map(carte).join('')}` : ''}`;
+}
+async function decideAbsence(id, statut){
+  if (!DECIDE_ABS(E.role)) return;
+  const d = (DB.absences || []).find(x => x.id === id);
+  if (!d || d.statut !== 'attente') return;
+  const rep = ((document.getElementById('absRep-' + id) || {}).value || '').trim().slice(0, 300);
+  const qui = auteurMoi() || E.role, quand = new Date().toISOString();
+  Object.assign(d, {statut, reponse: rep, decidePar: qui, decideLe: quand});
+  await modifier('demandes_absence', 'id=eq.' + id, {statut, reponse: rep || null, decide_par: qui, decide_le: quand});
+  toast(statut === 'acceptee' ? 'Absence acceptée' : 'Absence refusée');
+  rendVue();
+}
 
 function blocNotifsReglages(){
   if (E.role === 'iv') return '<div class="carte"><p class="msg-txt">Les comptes invités ne reçoivent pas de notification.</p></div>';
@@ -20138,6 +20363,9 @@ function ligneAppel(j, p, avecBouton, s){
        ? ((p.heure || '—') + (p.retard ? ' · retard' : '')
           + (p.voie === 'manuel' ? ' · à la main' : ''))
        : 'pas encore pointé');
+  /* 28/12/2026 — une absence acceptée ce jour-là se lit à l'appel. */
+  const absOk = (!p && s && typeof absenceAutorisee === 'function') ? absenceAutorisee(j.id, isoDeFr(s.date)) : null;
+  if (absOk) tx = 'absence autorisée' + (absOk.motif ? ' · ' + absOk.motif : '');
   /* Le départ et le temps réel vont sur une ligne à part, sous le nom : sur
      un téléphone, la ligne d'appel est déjà pleine avec l'heure d'arrivée. */
   const m = (voit && s && p) ? minutesReelles(s, p) : null;
