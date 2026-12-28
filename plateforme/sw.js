@@ -14,7 +14,7 @@
    l'ancienne copie est effacée : une mise à jour ne reste jamais coincée.
    ══════════════════════════════════════════════════════════════════════════ */
 
-const CACHE = 'asa-plateforme-5e7a2bbffb42';
+const CACHE = 'asa-plateforme-cd14babdd232';
 
 /* UNE seule entrée, et c'est volontaire.
 
