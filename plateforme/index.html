@@ -300,6 +300,12 @@ table.tab tr.nous td{font-weight:700}
 .champ{width:100%;background:var(--surface2);border:1px solid var(--ligne);border-radius:var(--r2);
   padding:10px 12px;color:var(--texte);font-size:13.5px;transition:border-color .15s}
 .champ:focus{outline:none;border-color:var(--or)}
+/* Date et heure (02/01/2027) : sur iPhone ces champs gardent une largeur imposée par le système et
+   débordent de leur colonne. On retire son habillage ; l'icône du sélecteur devient lisible sur le fond sombre. */
+input.champ[type=date],input.champ[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px;line-height:1.3;text-align:left;color-scheme:dark}
+input.champ[type=date]::-webkit-date-and-time-value,input.champ[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}
+input.champ::-webkit-calendar-picker-indicator{margin-left:4px;padding:0}
+.g2>*,.g3>*{min-width:0}.g2 .champ:not(textarea),.g3 .champ:not(textarea){min-height:46px}
 .champ::placeholder{color:var(--gris2)}
 textarea.champ{resize:vertical;min-height:78px;line-height:1.5}
 .label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gris);margin-bottom:6px}
